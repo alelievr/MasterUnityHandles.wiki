@@ -1,25 +1,16 @@
-TODO: migrate all image and finish formating
+# Mastering UnityEditor Handles
 
 ![](images/header.png)
 
-Upload Photo
+Learn to use built-in handles, improve them and create completely custom handles
 
-Article
+## Handles overview
 
-Mastering UnityEditor Handles
-
-Learn to use builtin handles, improve them and create completely custom handles
-
-Handles overview
-
-
-====================
-
-![](https://connect-prd-cdn.unity.com/p/images/58960e79-63ac-4fed-9170-14f6333c089c_Screen_Shot_2017_11_13_at_10.57.29_PM.png)
+![](images/boxHandle.png)
 
 box collider handle
 
-![](https://connect-prd-cdn.unity.com/p/images/24675596-8507-4390-8b31-6686d974edab_Screen_Shot_2017_11_13_at_11.03.53_PM.png)
+![](images/positionHandle.png)
 
 Position Handle
 
@@ -27,10 +18,7 @@ Handles in unity are a very powerful tool to accelerate the development of your 
 
 And now, with this article you'll learn to create your own handle, change the control you have over an object in the scene view and add a lot of useful debug tools to your projects. It'll give you the possibility to develop the perfect tool that fits your needs whether it is to create an "attack pattern editor" or a "3D shape editor', we'll also see two examples of custom handles I created for this article (available [here](https://github.com/alelievr/MasterUnityHandles)): the curve handle and the snap move tool. With that said, let's get started with some theory and docs!
 
-How to use Handles?
-
-
------------------------
+### How to use Handles?
 
 You can use handles in every unity scripts unless you have UnityEditor included. It will be easier on the custom editor which inherit from [Editor](https://docs.unity3d.com/ScriptReference/Editor.html) and so have the [OnSceneGUI](https://docs.unity3d.com/ScriptReference/Editor.OnSceneGUI.html) message where you can put all your Handles calls. But it's possible to draw to implement our own OnSceneGUI by subscribing to the [SceneView.onSceneGUIDelegate](https://github.com/Unity-Technologies/UnityCsReference/blob/master/Editor/Mono/SceneView/SceneView.cs#L207) (not documented) event like this:
 
@@ -46,10 +34,8 @@ This method has another advantage: it gives you access to the current SceneView 
 
 Once you are in a good context to call your handles, you just have to choose which handle you want to use in the list of [Unity Handles](https://docs.unity3d.com/ScriptReference/Handles.html). There are some additional settings that cannot be passed as parameters like the handle colors, or if it's lit, these parameters can be set with properties in the Handle class: [Handle color](https://docs.unity3d.com/ScriptReference/Handles-color.html), [Handle lighting](https://docs.unity3d.com/ScriptReference/Handles-lighting.html). Some of the Handle functions will take a [CapFunction](https://docs.unity3d.com/ScriptReference/Handles.CapFunction.html) in parameter, the purpose of these functions is to manage the visual and "grab" parts of the Handle, so you can have one handle control with multiple visuals (sphere, dot, capsule, ...). By default, there is a couple of Cap functions (they all end with "HandleCap") that you can use in the [Handles](https://docs.unity3d.com/ScriptReference/Handles.html) class.
 
-Cap and Handles functions
+### Cap and Handles functions
 
-
------------------------------
 
 Inside the [Handles](https://docs.unity3d.com/ScriptReference/Handles.html) class, you have three groups of functions (plus some utils): Draw, Cap, and Handle functions.
 
@@ -64,18 +50,17 @@ Inside the [Handles](https://docs.unity3d.com/ScriptReference/Handles.html) clas
 
 The size parameter of [HandleCap](https://docs.unity3d.com/ScriptReference/Handles.CapFunction.html) functions can be dynamic or static (like when you switch off 3D icons in the scene view). A dynamic size in comparison with a static size (which is a simple value), is calculated [HandleUtility.GetHandleSize](https://docs.unity3d.com/ScriptReference/HandleUtility.GetHandleSize.html) which takes a 3D position and returns a size based on how far is the camera from the position so your handle will appear to be the same size if you're near or far from it.
 
-Better uses of builtin Handles
+### Better uses of built-in Handles
 
-
-----------------------------------
-
-![](https://connect-prd-cdn.unity.com/p/images/953817c8-6333-40e5-a887-03d6638550c5_Screen_Shot_2017_11_21_at_4.15.18_AM.png)
+![](images/ArcHandle.png)
 
 Arc Handle
 
-![](https://connect-prd-cdn.unity.com/p/images/c224a347-e7f3-4d63-a35d-2c5ee8a762fd_Screen_Shot_2017_11_21_at_4.15.38_AM.png)
+![](images/BoxBoundsHandle.png)
 
 Box Bounds Handle
+
+![](images/JointAngularHandle.webp)
 
 Joint Angular Limit Handle
 
@@ -91,19 +76,13 @@ You can write text to the current camera with [Label](https://docs.unity3d.com/S
 
 If you need to raycast from your mouse, [HandleUtility.GUIPointToWorldRay](https://docs.unity3d.com/ScriptReference/HandleUtility.GUIPointToWorldRay.html) can be used to get the current ray from the mouse position.
 
-Creating custom Handles
-
-
-===========================
+## Creating custom Handles
 
 Here we are, the core of the article and certainly the most important part for you if you want to create good editor tools :) In this section I'll support my explanation with some code, I recommend you to take a look at the project I create for this article, it is fully available here: [MasteringUnityHandles](https://github.com/alelievr/MasterUnityHandles). It contains a simple Free2DMoveHandle, KeyframeHandle, and a CurveHandle (thumbnail of the article), moreover, there is an editor window (in Window/Handles Examples tab) which list some Handles draw functions, all IMGUI handles and my custom handles.
 
 In this section, I'll take for example the [Free2DMoveHandle](https://github.com/alelievr/MasterUnityHandles/blob/master/Editor/Free2DMoveHandle.cs) I created, it's a rather simple handle so I won't be too complex to be a start point. The purpose of this Handle is to allow a point to move freely on a plane in 2D and display a texture or a square facing the camera at the position of the point.
 
-Custom controls
-
-
--------------------
+### Custom controls
 
 First, for our Handle, we need a controlId. The controlId will be used to tell which Handle we are controlling so it's essential if we don't want to break everything to make good use of the controlId. We use [GetControlId](https://docs.unity3d.com/ScriptReference/GUIUtility.GetControlID.html) to generate a new controlId, it needs to be called every frame so at the beginning of our Handle function we put this:
 
@@ -151,10 +130,7 @@ Vector3 pointWorldPos = matrix.MultiplyPoint3x4(position);
 float distance = HandleUtility.DistanceToRectangle(pointWorldPos, Camera.current.transform.rotation, size); HandleUtility.AddControl(controlId, distance);
 ```
 
-Custom visual
-
-
------------------
+### Custom visual
 
 During the [Repaint](https://docs.unity3d.com/ScriptReference/EventType.Repaint.html) pass, you have to draw the visual of your handle, to do that you have multiple choices, it depends on what you want to draw. If you want a geometry that changes when the user interacts with the handle you must use legacy Opengl instant mode (it's an old deprecated way to draw objects during the render loop but unity still use it inside the editor maybe because it's simpler to write ?), an example of procedural geometry with an existing Handle is the Arc handle, at runtime it generates the vertices of the arc depending on his angle and then draws it. On the other side if you you have static geometry you can simply use a mesh loaded with [Resources.Load](https://docs.unity3d.com/ScriptReference/Resources.Load.html) or [EditorGUIUtility.Load](https://docs.unity3d.com/ScriptReference/EditorGUIUtility.Load.html) and draw it with [Graphics.DrawMeshNow](https://docs.unity3d.com/ScriptReference/Graphics.DrawMeshNow.html). The mesh technique is obviously faster than with legacy Opengl (by almost a 10x factor) even by recreating the mesh from scratch each repaint frames (i made a [little bench](https://github.com/alelievr/MasterUnityHandles/blob/master/Editor/DrawPerformances.cs) with 30k triangles in my project) so you can also use it for procedural geometry but it can be really boring to write procedural mesh generation with the current mesh API so I'll show you the legacy way for procedural geometry.
 
@@ -187,10 +163,7 @@ If you want to add a texture like me, you'll need UVs in your geometry, this can
 
 procedural geometry / mesh / material / vertex coloring
 
-Free2DMoveHandle Finish up
-
-
-------------------------------
+### Free2DMoveHandle Finish up
 
 There are few things left to do to get our handle to work, indeed we didn't manage the MouseDrag event in our switch yet. During this pass, We have to cast a ray from the mouse, intersect it with our 2D plane, and move the position to this new intersection. Getting the mouse ray:
 
@@ -231,10 +204,7 @@ static Free2DMoveHandle	free2DMoveHandle = new Free2DMoveHandle(); public static
 
 First, we create an instance of our Handle, then we set the rotation of the plane, by default without rotation this plane is the XY plane so you must take this into account when you rotate the plane. Then we set faceCamera to true, I've implemented another mode in my handle which faces the current plane, I thought that can be useful in some cases. And finally, we call our handle draw function which will directly go into the switch we created before.
 
-Custom Cap Handle function
-
-
-------------------------------
+### Custom Cap Handle function
 
 Now that you know how to recreate a basic handle you can improve existing handles visuals, maybe you just want to create a strange form with existing controls (for example a Cylinder you can move around ?) then you might want to use [FreeMoveHandle](https://docs.unity3d.com/ScriptReference/Handles.FreeMoveHandle.html) but with a custom Cap function that draws a cylinder. Let's give it a try!
 
@@ -265,10 +235,7 @@ The Layout part may seem a bit strange but it's because evaluating a distance be
 
 And here we are, a functional cylinder custom cap, you just have to put this function in the parameter of FreeMoveHandle or any other Handle functions and it will display a movable cylinder.
 
-Undo and Redo
-
-
------------------
+### Undo and Redo
 
 This is a part I wanted to talk about, undo/redo is very important when creating a new tool in Unity (or any other software) and can ruin the user experience if not/bad implemented. Unfortunately, in unity, there is nearly no way to implement a custom Undo/Redo system and we have to use the [unity implementation](https://docs.unity3d.com/ScriptReference/Undo.html) of this system. The problem with this is that the unity undo only supports unity objects so our curve handle or free 2D move handle can't benefit from it (because [AnimationCurve](https://docs.unity3d.com/ScriptReference/AnimationCurve.html) or [Vector2](https://docs.unity3d.com/ScriptReference/Vector2.html) does not inherit from [Object](https://docs.unity3d.com/ScriptReference/Object.html)). So as standalone our handles can't benefit from the editor system, we have to link them to an existing object to be saved. Indeed handles never implements an undo/redo system but the script that draws the handle does and so when you change the object data with a handle, the script detects if the handle has been changed with [GUI.changed](https://docs.unity3d.com/ScriptReference/GUI-changed.html) and records the object modification with [Undo.RecordObject](https://docs.unity3d.com/ScriptReference/Undo.RecordObject.html). You can see an implementation of this in the [CurveScriptableObjectEditor.cs](https://github.com/alelievr/MasterUnityHandles/blob/master/ExamplesScenes/Editor/CurveScriptableObjectEditor.cs) file in my project, and here is a simple implementation of this with my curveEditor:
 
@@ -284,10 +251,7 @@ Furthermore, you'll notice that I assigned my curve to the modified curve after 
 
 If you go to my project in the MasterUnityHandles/ExamplesScenes/curves folder you'll find some scriptable objects with curves within and a handle in the scene view for modifying them. As you can see, the Undo/Redo works perfectly on the curve thanks to this little piece of code placed in the editor script of the scriptable objects.
 
-Example: curve handle
-
-
--------------------------
+### Example: curve handle
 
 To complement this article, I decided to add two different examples of custom handles implementation (wit full sources available in [my project](https://github.com/alelievr/MasterUnityHandles)). I'll try to explain every part of the code that I find interesting without being redundant with the explanations provided above. The first example we're reviewing is the [Curve Handle](https://github.com/alelievr/MasterUnityHandles/blob/master/Editor/CurveHandle.cs):
 
@@ -301,6 +265,8 @@ if (e.type == EventType.MouseDown)
 		KeyframeContextMenu(keyframe);
 }
 ```
+
+![](images/ContextMenu.webp)
 
 context menu in the scene view
 
@@ -343,10 +309,9 @@ In this piece of code, we take the two values of the curve at time f0 and f1 and
 
 The rest of the code is pretty simple, there is a lot of legacy OpenGL to draw the curve and its edges plus some code to call other handles (like Keyframe Handles or labels). The usage of this Handle is also straightforward and has already been explained in the Undo/Redo section so I'll jump directly to the next example.
 
-Another full example: Snap Handle tool for GameObjects
+### Another full example: Snap Handle tool for GameObjects
 
-
-----------------------------------------------------------
+![](images/SnapTool.webp)
 
 Snap tool (cylinders) added to the default move tool
 
@@ -407,5 +372,7 @@ static void SnapHandleCap(int controlId, Vector3 position, Quaternion rotation, 
 ```
 
 The only different thing here is the material used to draw the mesh, it's a custom material with ZTest disabled so our cylinder will always be in front of everything exactly like the move handle.
+
+---
 
 This concludes our last example, pretty short but enough to understand how to improve or add custom behaviors to the unity's default tool with handles. I hope this article will be useful for your future creations, keep creating awesome tools, and see you in another post.
