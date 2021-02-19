@@ -14,20 +14,30 @@ box collider handle
 
 Position Handle
 
-Handles in unity are a very powerful tool to accelerate the development of your game and enhance your editor scripts, they are widely used by unity's default components to give fast and accurate control over different things like colliders bounds or the radius of a point light. Even the transform tools provided by the editor to move/rotate/scale objects are handles, it gives you an idea of how useful they are!
+Handles in unity are a very powerful tool to accelerate the development of your game and enhance your editor scripts, they are widely used by unity's default components to give fast and accurate control over different things like colliders' bounds or the radius of a point light. Even the transform tools provided by the editor to move/rotate/scale objects are handles, it gives you an idea of how useful they are!
 
 And now, with this article you'll learn to create your own handle, change the control you have over an object in the scene view and add a lot of useful debug tools to your projects. It'll give you the possibility to develop the perfect tool that fits your needs whether it is to create an "attack pattern editor" or a "3D shape editor', we'll also see two examples of custom handles I created for this article (available [here](https://github.com/alelievr/MasterUnityHandles)): the curve handle and the snap move tool. With that said, let's get started with some theory and docs!
 
 ### How to use Handles?
 
-You can use handles in every unity scripts unless you have UnityEditor included. It will be easier on the custom editor which inherit from [Editor](https://docs.unity3d.com/ScriptReference/Editor.html) and so have the [OnSceneGUI](https://docs.unity3d.com/ScriptReference/Editor.OnSceneGUI.html) message where you can put all your Handles calls. But it's possible to draw to implement our own OnSceneGUI by subscribing to the [SceneView.onSceneGUIDelegate](https://github.com/Unity-Technologies/UnityCsReference/blob/master/Editor/Mono/SceneView/SceneView.cs#L207) (not documented) event like this:
+You can use handles in every unity script unless you have UnityEditor included. It will be easier on the custom editor which inherit from [Editor](https://docs.unity3d.com/ScriptReference/Editor.html) and so have the [OnSceneGUI](https://docs.unity3d.com/ScriptReference/Editor.OnSceneGUI.html) message where you can put all your Handles calls. But it's possible to draw to implement our own OnSceneGUI by subscribing to the [SceneView.onSceneGUIDelegate](https://github.com/Unity-Technologies/UnityCsReference/blob/master/Editor/Mono/SceneView/SceneView.cs#L207) (not documented) event like this:
 
 ```CSharp
-//OnSceneGUI for [EditorWindow](https://docs.unity3d.com/ScriptReference/EditorWindow.html) void OnEnable() {
-  SceneView.onSceneGUIDelegate += OnSceneGUI;
-} void OnDisable() {
-  SceneView.onSceneGUIDelegate -= OnSceneGUI;
-} void OnSceneGUI(SceneView sv) { //Draw your handles here }
+//OnSceneGUI for [EditorWindow](https://docs.unity3d.com/ScriptReference/EditorWindow.html)
+void OnEnable()
+{
+    SceneView.onSceneGUIDelegate += OnSceneGUI;
+}
+
+void OnDisable()
+{
+    SceneView.onSceneGUIDelegate -= OnSceneGUI;
+}
+
+void OnSceneGUI(SceneView sv)
+{
+    //Draw your handles here
+}
 ```
 
 This method has another advantage: it gives you access to the current SceneView but unfortunately, this class is totally undocumented but it contains really powerful functions to control the current scene view camera (LookAt, Move to, 2d mode, align view, ....) if you're interested you can check the [source code](https://github.com/Unity-Technologies/UnityCsReference/blob/master/Editor/Mono/SceneView/SceneView.cs) of this class on the [official Unity C# reference repository](https://github.com/Unity-Technologies/UnityCsReference).
@@ -96,7 +106,17 @@ Now that we have our controlId let's do a switch to handle our events.
 
 ```CSharp
 switch (Event.current.type)
-{ case EventType.MouseDown: //check nearest control and set hotControl/keyboardControl break ; case EventType.MouseUp: //check if i'm controlled and set hotControl/keyboardControl to 0 break ; case EventType.MouseDrag: //if i'm controlled, move the point break ; case EventType.Repaint: //draw point visual break ; case EventType.Layout: //register distance from mouse to my point break ;
+{
+    case EventType.MouseDown: //check nearest control and set hotControl/keyboardControl
+        break ;
+    case EventType.MouseUp: //check if i'm controlled and set hotControl/keyboardControl to 0
+        break ;
+    case EventType.MouseDrag: //if i'm controlled, move the point
+        break ;
+    case EventType.Repaint: //draw point visual
+        break ;
+    case EventType.Layout: //register distance from mouse to my point
+        break ;
 }
 ```
 
@@ -105,9 +125,9 @@ On [MouseDown](https://docs.unity3d.com/ScriptReference/EventType.MouseDown.html
 ```CSharp
 if (HandleUtility.nearestControl == controlId && e.button == 0)
 {
-	GUIUtility.hotControl = controlId;
-	GUIUtility.keyboardControl = controlId;
-	e.Use();
+    GUIUtility.hotControl = controlId;
+    GUIUtility.keyboardControl = controlId;
+    e.Use();
 }
 ```
 
@@ -118,8 +138,8 @@ Then on [MouseUp](https://docs.unity3d.com/ScriptReference/EventType.MouseUp.htm
 ```CSharp
 if (GUIUtility.hotControl == controlId && e.button == 0)
 {
-	GUIUtility.hotControl = 0;
-	e.Use();
+    GUIUtility.hotControl = 0;
+    e.Use();
 }
 ```
 
@@ -145,10 +165,10 @@ We also got the world position of our handle like in the Layout pass. Then with 
 ```CSharp
 GL.Begin(GL.QUADS);
 {
-	GL.Vertex(worldPos + camRight + camUp);
-	GL.Vertex(worldPos + camRight - camUp);
-	GL.Vertex(worldPos - camRight - camUp);
-	GL.Vertex(worldPos - camRight + camUp);
+    GL.Vertex(worldPos + camRight + camUp);
+    GL.Vertex(worldPos + camRight - camUp);
+    GL.Vertex(worldPos - camRight - camUp);
+    GL.Vertex(worldPos - camRight + camUp);
 }
 GL.End();
 ```
@@ -177,8 +197,9 @@ Then we create a plane with our current matrix as rotation, and intersect with o
 float dist;
 
 Plane plane = new Plane(matrix * Vector3.forward, matrix.MultiplyPoint(Vector3.zero));
-plane.Raycast(ray, out dist); if (dist > 0)
-	position = ray.GetPoint(dist);
+plane.Raycast(ray, out dist);
+if (dist > 0)
+    position = ray.GetPoint(dist);
 ```
 
 We also have to check if the hit distance is positive before assigning our position so the position will not move if the ray does not hit the plane.
@@ -187,7 +208,7 @@ Another last thing you have to do during the MouseDrag pass is to tell the GUI s
 
 ```CSharp
 if (Event.current.delta != Vector2.zero)
-	GUI.changed = true;
+    GUI.changed = true;
 ```
 
 With this little piece of code, when the mouse is dragging our handle, the GUI state is set to "changed".
@@ -195,10 +216,13 @@ With this little piece of code, when the mouse is dragging our handle, the GUI s
 And here we are, it's finished! You have a fully functional 2D move handle. Now I'll show you how to use my implementation of this handle (you can also find it in the [HandlesExtended.cs](https://github.com/alelievr/MasterUnityHandles/blob/master/Editor/HandlesExtended.cs) file):
 
 ```CSharp
-static Free2DMoveHandle	free2DMoveHandle = new Free2DMoveHandle(); public static void Free2DMoveHandle(ref Vector2 position, float size, Quaternion rotation) {
-	free2DMoveHandle.matrix = Matrix4x4.TRS(Vector3.zero, rotation, Vector3.one);
-	free2DMoveHandle.faceCamera = true;
-	free2DMoveHandle.DrawHandle(ref position, size);
+static Free2DMoveHandle	free2DMoveHandle = new Free2DMoveHandle();
+
+public static void Free2DMoveHandle(ref Vector2 position, float size, Quaternion rotation)
+{
+    free2DMoveHandle.matrix = Matrix4x4.TRS(Vector3.zero, rotation, Vector3.one);
+    free2DMoveHandle.faceCamera = true;
+    free2DMoveHandle.DrawHandle(ref position, size);
 }
 ```
 
@@ -211,20 +235,27 @@ Now that you know how to recreate a basic handle you can improve existing handle
 First, looking at the [CapFunction](https://docs.unity3d.com/ScriptReference/Handles.CapFunction.html) delegate in the Handles class we need our function to have the same parameters and then we need to manage Repaint and Layout events:
 
 ```CSharp
-static void CylinderHandleCap(int controlId, Vector3 position, Quaternion rotation, float size, EventType eventType) { if (eventType == EventType.Repaint)
-	{
-		HandlesMaterials.vertexColor.SetPass(0);
-		Graphics.DrawMeshNow(cylinderMesh, position, Quaternion.identity);
-	} else if (eventType == EventType.Layout)
-	{ float cylinderHeight = 3.5f;
-		Vector3 startPosition = position + Vector3.up * (cylinderHeight / 2); float distance = 1e20f; for (int i = 0; i < 9; i++)
-		{
-			distance = Mathf.Min(distance, HandleUtility.DistanceToCircle(startPosition, size / 2));
-			startPosition -= Vector3.up * cylinderHeight / 8;
-		}
-			
-		HandleUtility.AddControl(controlId, distance);
-	}
+static void CylinderHandleCap(int controlId, Vector3 position, Quaternion rotation, float size, EventType eventType)
+{
+    if (eventType == EventType.Repaint)
+    {
+        HandlesMaterials.vertexColor.SetPass(0);
+        Graphics.DrawMeshNow(cylinderMesh, position, Quaternion.identity);
+    }
+    else if (eventType == EventType.Layout)
+    {
+        float cylinderHeight = 3.5f;
+        Vector3 startPosition = position + Vector3.up * (cylinderHeight / 2);
+        float distance = 1e20f;
+
+        for (int i = 0; i < 9; i++)
+        {
+            distance = Mathf.Min(distance, HandleUtility.DistanceToCircle(startPosition, size / 2));
+            startPosition -= Vector3.up * cylinderHeight / 8;
+        }
+
+        HandleUtility.AddControl(controlId, distance);
+    }
 }
 ```
   
@@ -240,10 +271,11 @@ And here we are, a functional cylinder custom cap, you just have to put this fun
 This is a part I wanted to talk about, undo/redo is very important when creating a new tool in Unity (or any other software) and can ruin the user experience if not/bad implemented. Unfortunately, in unity, there is nearly no way to implement a custom Undo/Redo system and we have to use the [unity implementation](https://docs.unity3d.com/ScriptReference/Undo.html) of this system. The problem with this is that the unity undo only supports unity objects so our curve handle or free 2D move handle can't benefit from it (because [AnimationCurve](https://docs.unity3d.com/ScriptReference/AnimationCurve.html) or [Vector2](https://docs.unity3d.com/ScriptReference/Vector2.html) does not inherit from [Object](https://docs.unity3d.com/ScriptReference/Object.html)). So as standalone our handles can't benefit from the editor system, we have to link them to an existing object to be saved. Indeed handles never implements an undo/redo system but the script that draws the handle does and so when you change the object data with a handle, the script detects if the handle has been changed with [GUI.changed](https://docs.unity3d.com/ScriptReference/GUI-changed.html) and records the object modification with [Undo.RecordObject](https://docs.unity3d.com/ScriptReference/Undo.RecordObject.html). You can see an implementation of this in the [CurveScriptableObjectEditor.cs](https://github.com/alelievr/MasterUnityHandles/blob/master/ExamplesScenes/Editor/CurveScriptableObjectEditor.cs) file in my project, and here is a simple implementation of this with my curveEditor:
 
 ```CSharp
-AnimationCurve modifiedCurve = curveHandle.DrawHandle(curve); if (GUI.changed)
+AnimationCurve modifiedCurve = curveHandle.DrawHandle(curve);
+if (GUI.changed)
 {
-	Undo.RecordObject(target, "Changed curve");
-	curve = modifiedCurve;
+    Undo.RecordObject(target, "Changed curve");
+    curve = modifiedCurve;
 }
 ```
 
@@ -261,8 +293,10 @@ Before to start a bit of context: the pointHandle and tangentHandle fields are F
 
 ```CSharp
 if (e.type == EventType.MouseDown)
-{ //we add the context menu when right clicking on the point Handle: if (HandleUtility.nearestControl == pointHandle.controlId && e.button == 1)
-		KeyframeContextMenu(keyframe);
+{
+    //we add the context menu when right clicking on the point Handle:
+    if (HandleUtility.nearestControl == pointHandle.controlId && e.button == 1)
+        KeyframeContextMenu(keyframe);
 }
 ```
 
@@ -270,15 +304,17 @@ if (e.type == EventType.MouseDown)
 
 context menu in the scene view
 
-If this condition is true, then [KeyframeContextMenu](https://github.com/alelievr/MasterUnityHandles/blob/master/Editor/KeyframeHandle.cs#L135) is called. This function is pretty simple and just create a [GenericMenu](https://docs.unity3d.com/ScriptReference/GenericMenu.html), add items if there is a curve linked to the keyframe and show it (pic beside).
+If this condition is true, then [KeyframeContextMenu](https://github.com/alelievr/MasterUnityHandles/blob/master/Editor/KeyframeHandle.cs#L135) is called. This function is pretty simple and just creates a [GenericMenu](https://docs.unity3d.com/ScriptReference/GenericMenu.html), adds items if there is a curve linked to the keyframe and show it (pic beside).
 
 ```CSharp
 void KeyframeContextMenu(Keyframe keyframe)
 {
-	GenericMenu	menu = new GenericMenu(); if (curve != null)
-	{
-		int	keyframeIndex = curve.keys.ToList().FindIndex(k => k.Equal(keyframe)) - 1; //add keyframes actions as [MenuItems](https://docs.unity3d.com/ScriptReference/GenericMenu.AddItem.html) menu.ShowAsContext();
-	}
+    GenericMenu	menu = new GenericMenu(); if (curve != null)
+    {
+        int keyframeIndex = curve.keys.ToList().FindIndex(k => k.Equal(keyframe)) - 1;
+        //add keyframes actions as [MenuItems](https://docs.unity3d.com/ScriptReference/GenericMenu.AddItem.html)
+        menu.ShowAsContext();
+    }
 }
 ```
 
@@ -287,11 +323,15 @@ The rest of the handle logic is managed in the [DrawKeyframeHandle](https://gith
 That's everything for the KeyframeHandle, now let's see the [CurveHandle](https://github.com/alelievr/MasterUnityHandles/blob/master/Editor/CurveHandle.cs) class. In this class, nothing new except the system to add a point to the curve when your mouse is near the edge of the curve, for this system I decided not to use the standard Handle event management with [AddControl](https://docs.unity3d.com/ScriptReference/HandleUtility.AddControl.html) but to implement my own (there is no reason for that but I found that it might be useful in some cases). So let's jump to the interesting function: [DrawCurve](https://github.com/alelievr/MasterUnityHandles/blob/master/Editor/CurveHandle.cs#L120) which in addition to drawing the curve, detect if the mouse is near the edge of the curve:
 
 ```CSharp
-//draw curve GL.Begin(GL.QUADS);
-{ for (int i = 0; i < curveSamples; i++)
-	{ float f0 = (float)i / (float)curveSamples; float f1 = (float)(i + 1) / (float)curveSamples;
-		DrawCurveQuad(curve, f0, f1);
-	}
+//draw curve
+GL.Begin(GL.QUADS);
+{
+    for (int i = 0; i < curveSamples; i++)
+    {
+        float f0 = (float)i / (float)curveSamples;
+        float f1 = (float)(i + 1) / (float)curveSamples;
+        DrawCurveQuad(curve, f0, f1);
+    }
 }
 GL.End();
 ```
@@ -300,9 +340,15 @@ In the first part of this function we sample the curve with curveSamples number 
 
 ```CSharp
 Vector3 topLeft = new Vector3(f0 * width, curve.Evaluate(f0) * height, 0);
-Vector3 topRight = new Vector3(f1 * width, curve.Evaluate(f1) * height, 0); //check if the mouse is near frmo the curve edge: float dst = HandleUtility.DistancePointToLineSegment(currentMouseWorld, topLeft, topRight); if (dst < mouseCurveEdgeDst)
-	mouseCurveEdgeDst = dst; if (dst < mouseOverEdgeDstThreshold)
-	mouseOverCurveEdge = true;
+Vector3 topRight = new Vector3(f1 * width, curve.Evaluate(f1) * height, 0);
+//check if the mouse is near frmo the curve edge:
+float dst = HandleUtility.DistancePointToLineSegment(currentMouseWorld, topLeft, topRight);
+
+if (dst < mouseCurveEdgeDst)
+    mouseCurveEdgeDst = dst;
+
+if (dst < mouseOverEdgeDstThreshold)
+    mouseOverCurveEdge = true;
 ```
 
 In this piece of code, we take the two values of the curve at time f0 and f1 and we use [DistancePointToLineSegment](https://docs.unity3d.com/ScriptReference/HandleUtility.DistancePointToLineSegment.html) to get the distance from the current mouse position to the top segment of the curve. Then we keep the smallest distance and if it's under a threshold we set a boolean to tell that the mouse is near the edge.
@@ -322,35 +368,50 @@ In this example, we'll see how to improve the default [Move tool](https://docs.u
 To do that, first, we need a script that runs when a GameObject is selected. The first logical idea is to use a [custom editor](https://docs.unity3d.com/Manual/editor-CustomEditors.html) on the [Transform](https://docs.unity3d.com/ScriptReference/Transform.html) component, from them we can draw Handles and access the GameObject transform, but this is not what we are going to use, instead we'll use a simple script with the [InitializeOnLoad](https://docs.unity3d.com/Manual/RunningEditorCodeOnLaunch.html) attribute. This attribute will run our class in the editor without begin attached to anything and this is a real benefit because in contrast to the custom editor, we're not going to override any default inspectors (which would break the unity's custom editor for Transform).
 
 ```CSharp
-[InitializeOnLoad] public class SnapHandleEditor { static SnapHandleEditor() {
-		SceneView.onSceneGUIDelegate += OnSceneGUI;
-	} static void OnSceneGUI(SceneView sv) {
-	
-	}
+[InitializeOnLoad]
+public class SnapHandleEditor
+{
+    static SnapHandleEditor()
+    {
+        SceneView.onSceneGUIDelegate += OnSceneGUI;
+    }
+
+    static void OnSceneGUI(SceneView sv) {
+    }
 }
-`
+```
 
 To explain a little bit more, what does InitializeOnLoad is, when the unity context is ready, to call the static constructor of each class marked with this attribute, so inside our constructor we can access every static unity fields like in the example onSceneGUIDelegate which allow our OnSceneGUI to be bound to the scene view. With this class as a base we can now begin to code the core of our system:
 
 ```CSharp
-if (Tools.current != Tool.Move) return ; if (Selection.activeGameObject == null) return ;
-	
+if (Tools.current != Tool.Move)
+    return ;
+if (Selection.activeGameObject == null)
+    return ;
+
 transform = Selection.activeGameObject.transform;
 ```
 
 We start with some checks: first, we check if the current tool selected in the editor is the Move tool otherwise we won't display our handles, then we check if the currently selected object is a GameObject and is not null, finally we assign our local transform to the selected object's transform. then I decided to create a function to draw one handle for an axis:
 
 ```CSharp
-static void DrawAxisHandle(Quaternion rotation, Vector3 direction, Color color, int index) { var e = Event.current; float snapUnit = 0; float size = HandleUtility.GetHandleSize(transform.position) * snapHandleSize; float dist = size * snapHandleDistance; if (EditorGUI.actionKey)
-		snapUnit = (e.shift) ? shiftSnapUnit : commandSnapUnit;
+static void DrawAxisHandle(Quaternion rotation, Vector3 direction, Color color, int index)
+{
+    var e = Event.current;
+    float snapUnit = 0;
+    float size = HandleUtility.GetHandleSize(transform.position) * snapHandleSize;
+    float dist = size * snapHandleDistance;
 
-	currentRotation = rotation;
-	currentColor = color;
+    if (EditorGUI.actionKey)
+        snapUnit = (e.shift) ? shiftSnapUnit : commandSnapUnit;
 
-	Vector3 addPos = direction * dist;
-	Vector3 newPosition = Handles.Slider(transform.position + addPos, direction, size, SnapHandleCap, snapUnit) - addPos;
+    currentRotation = rotation;
+    currentColor = color;
 
-	transform.position = newPosition;
+    Vector3 addPos = direction * dist;
+    Vector3 newPosition = Handles.Slider(transform.position + addPos, direction, size, SnapHandleCap, snapUnit) - addPos;
+
+    transform.position = newPosition;
 }
 ```
 
@@ -359,15 +420,23 @@ This function takes a rotation for the cylinder to draw, a direction which is th
 For the custom cap function it looks like the one we code above:
 
 ```CSharp
-static void SnapHandleCap(int controlId, Vector3 position, Quaternion rotation, float size, EventType eventType) { if (eventType == EventType.Repaint)
-	{ //we set the material color or preselected color if mouse is near from our handle Color color = (HandleUtility.nearestControl == controlId || GUIUtility.hotControl == controlId) ? Handles.preselectionColor : currentColor;
-		HandlesMaterials.overlayColor.SetColor("_Color", color); //we draw the cylinder with overlay material HandlesMaterials.overlayColor.SetPass(0);
-		Matrix4x4 trs = Matrix4x4.TRS(position, transform.rotation * currentRotation, Vector3.one * size);
-		Graphics.DrawMeshNow(snapToolMesh, trs);
-	} else if (eventType == EventType.Layout)
-	{ float distance = HandleUtility.DistanceToCircle(position, size);
-		HandleUtility.AddControl(controlId, distance);
-	}
+static void SnapHandleCap(int controlId, Vector3 position, Quaternion rotation, float size, EventType eventType)
+{
+    if (eventType == EventType.Repaint)
+    {
+        // We set the material color or preselected color if mouse is near from our handle
+        Color color = (HandleUtility.nearestControl == controlId || GUIUtility.hotControl == controlId) ? Handles.preselectionColor : currentColor;
+        HandlesMaterials.overlayColor.SetColor("_Color", color);
+        // We draw the cylinder with overlay material
+        HandlesMaterials.overlayColor.SetPass(0);
+        Matrix4x4 trs = Matrix4x4.TRS(position, transform.rotation * currentRotation, Vector3.one * size);
+        Graphics.DrawMeshNow(snapToolMesh, trs);
+    }
+    else if (eventType == EventType.Layout)
+    {
+        float distance = HandleUtility.DistanceToCircle(position, size);
+        HandleUtility.AddControl(controlId, distance);
+    }
 }
 ```
 
